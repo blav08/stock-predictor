@@ -48,7 +48,7 @@ class DCFAssumptions:
     n_sims: int = 10_000
     seed: int = 42                # fixed seed -> moving a slider changes only that input
 
-    def with_(self, **changes) -> "DCFAssumptions":
+    def with_(self, **changes) -> DCFAssumptions:
         return replace(self, **changes)
 
 

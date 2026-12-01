@@ -1,6 +1,6 @@
 # Stock Predictor – Project Specification
 
-> Version 0.7 · 2026-11-20 · status: **phases 1–4 implemented** (fundamentals, text analysis, Monte Carlo DCF, backtest, explorer)
+> Version 1.0 · 2026-11-20 · status: **phases 1–4 and 6 done** (phase 5 – paid LLM extraction – postponed)
 
 ## 1. Goal
 
@@ -107,7 +107,7 @@ Why modules + thin notebooks: better impression in a CV, reusability, testabilit
 | 3 ✅ | Monte Carlo DCF with sliders | value histogram + P(undervalued) |
 | 4 ✅ | Scale to full S&P 500 (incl. historical constituents) + scoring + backtest | quintile backtest with chart |
 | 5 | *(optional, paid – postponed)* LLM extraction for top 50; optional ESEF extension | JSON with risks / guidance per year |
-| 6 | README, screenshots, tests, cleanup → CV | polished public GitHub repo |
+| 6 ✅ | README, screenshots, tests, CI, lint, licence → CV | polished public GitHub repo |
 
 ## 8. LLM budget (POSTPONED – project currently runs for free)
 

@@ -210,6 +210,11 @@ def jaccard_similarity(a: list[str], b: list[str]) -> float:
 
 
 def _sentences(text: str) -> list[str]:
+    # Older filings break lines in the MIDDLE of sentences. Re-join a line break when the
+    # next line continues in lower case or the line ends with , ; or a word joiner -
+    # otherwise one sentence becomes several fragments that never match last year's text.
+    text = re.sub(r"\n(?=[a-z(])", " ", text)
+    text = re.sub(r"(?<=[,;\-–])\n", " ", text)
     parts = re.split(r"(?<=[.!?])\s+|\n", text)
     return [p.strip() for p in parts if len(p.split()) >= 8]   # skip headings / fragments
 

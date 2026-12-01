@@ -1,50 +1,55 @@
 # Stock Predictor
 
-An interactive Jupyter project that supports stock picking using annual reports (10-K) of S&P 500 companies:
-fundamental trends, text analysis (sentiment + year-over-year text changes), Monte Carlo DCF valuation and backtesting.
+[![tests](https://github.com/blav08/stock-predictor/actions/workflows/tests.yml/badge.svg)](https://github.com/blav08/stock-predictor/actions/workflows/tests.yml)
+![Python](https://img.shields.io/badge/python-3.10%2B-blue)
+![License: MIT](https://img.shields.io/badge/license-MIT-green)
+
+**Can the annual reports of S&P 500 companies help pick stocks?**
+An end-to-end, fully free and reproducible pipeline: SEC filings → fundamentals and 10-K text signals →
+Monte Carlo DCF valuation → point-in-time factor backtest, explored through interactive Jupyter widgets.
 
 > ⚠️ Educational / personal project. Not investment advice.
 
-**Status:** phases 1–4 done (fundamentals, 10-K text analysis, Monte Carlo DCF, point-in-time factor backtest, interactive explorer) – see [SPEC.md](SPEC.md) for the roadmap.
+**Short answer from the backtest:** in US large caps (2011–2026) none of the tested signals is statistically
+significant, and the composite score's modest edge turns out to be a sector tilt. The project is therefore a
+**research and screening tool**, not a trading strategy – and it documents *why* (see [Results](#results)).
 
-## Getting started (Windows, PowerShell)
+---
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install --upgrade pip
-pip install -r requirements.txt
-pip install -e .              # makes `import stockpred` work in notebooks
-copy .env.example .env        # fill in your e-mail for the SEC User-Agent
-jupyter lab
-```
+## Highlights
 
-Then run the notebooks in order:
+- **Point-in-time data, no look-ahead.** Every fundamental is stored *as first reported* with its 10-K filing date;
+  the backtest only sees what was public at each month end (`pd.merge_asof`).
+- **Survivorship bias addressed (and measured).** Historical S&P 500 membership since 2011, renamed tickers mapped,
+  remaining gap quantified per year.
+- **Messy real-world data handled explicitly:** inconsistent XBRL tags, split-adjusted EPS, multi-class shares,
+  companies changing legal entity (ExxonMobil 2026), XBRL scale errors (McDonald's share count tagged in millions),
+  table-of-contents vs. real section headings in 10-K HTML.
+- **Text analysis grounded in research:** Loughran–McDonald finance dictionary and *Lazy Prices*-style
+  year-over-year change, including a list of newly added risk sentences.
+- **Monte Carlo DCF** with history-based priors and interactive sliders – a distribution of value instead of one number.
+- **Honest evaluation:** quintiles, IC, sub-periods, trading costs and sector neutralisation; unit tests and CI.
 
-| Notebook | What it does | Runtime (first run) |
-|---|---|---|
-| `notebooks/01_build_dataset.ipynb` | universe → splits → fundamentals → data quality check | ~3–5 min (downloads ~250 MB from SEC, cached afterwards) |
-| `notebooks/02_text_analysis.ipynb` | 10-K Risk Factors + MD&A → sentiment, YoY similarity, new sentences | ~30–60 min (~800 filings, cached afterwards) |
-| `notebooks/03_full_universe.ipynb` | historical S&P 500 members since 2011 → fundamentals, prices, splits, F-score, DCF values for ~600 companies | ~20–30 min (cached afterwards) |
-| `notebooks/04_mc_valuation.ipynb` | Monte Carlo DCF: method walkthrough, interactive sliders, universe screen | seconds |
-| `notebooks/05_scoring_backtest.ipynb` | monthly quintile backtest of 7 factors + composite, robustness, today's ranking | ~1 min |
-| `notebooks/10_explorer.ipynb` | interactive charts: company trends, comparison, text signals + new risks, valuation, snapshot | seconds |
+## Screenshots
 
-Run tests with `pytest`.
+**Fundamentals from SEC XBRL** (split-adjusted EPS, margins, FCF):
 
-## How it works
+![Fundamentals](docs/img/fundamentals.png)
 
-- **Universe** – current S&P 500 from Wikipedia (includes SEC CIK) → top N by market cap.
-- **Fundamentals** – SEC XBRL `companyfacts`; annual 10-K values only, *as first reported* (no later restatements → no look-ahead bias), each year tagged with the original filing date.
-- **Tag mapping** – one metric = a priority list of XBRL tags (companies use different tags for the same concept).
-- **Split adjustment** – per-share values restated to today's share basis using split history.
-- **10-K text** – Item 1A (Risk Factors) and Item 7 (MD&A) extracted from the filing HTML (longest span between headings, so the table of contents is skipped; title-based fallback for cross-reference layouts).
-- **Sentiment** – [Loughran-McDonald](https://sraf.nd.edu/loughranmcdonald-master-dictionary/) finance dictionary (negative, positive, uncertainty, litigious, constraining).
-- **Monte Carlo DCF** – 10,000 paths of a two-stage DCF (high growth → linear fade → Gordon terminal value); random growth, margin, WACC and terminal growth with defaults estimated from the last 5 years; output = value distribution, P(value > price), WACC × growth sensitivity map.
-- **Backtest** – point-in-time S&P 500 membership ([fja05680/sp500](https://github.com/fja05680/sp500)); factors use only data public at each month end (10-K filing date, month-end price, `merge_asof`); monthly equal-weighted quintiles, long-short, IC, sector-neutral composite, sub-period and trading-cost tests.
-- **Text change** – cosine / Jaccard similarity to the previous year (stop words removed) and share of *new sentences* (fuzzy match), inspired by *Lazy Prices* (Cohen, Malloy & Nguyen, 2020).
+**10-K text signals** – share of new sentences in *Risk Factors* and uncertainty-word density:
 
-## Results (first run, Feb 2011 – Oct 2026, ~400 companies per month)
+![Text signals](docs/img/text_signals.png)
+
+**Monte Carlo DCF** – distribution of intrinsic value vs. price (sliders in the notebook / explorer):
+
+![Monte Carlo DCF](docs/img/mc_dcf.png)
+
+## Results
+
+Monthly equal-weighted quintile portfolios of point-in-time S&P 500 members, Feb 2011 – Oct 2026,
+~400 companies per month (figures from the first full run; re-running updates them).
+
+![Backtest quintiles](docs/img/backtest_quintiles.png)
 
 | Factor | Q1 → Q5 p.a. | Long-short p.a. | t-stat |
 |---|---|---|---|
@@ -56,32 +61,83 @@ Run tests with `pytest`.
 | Composite (raw) | 11.8 % → 14.5 % | +2.1 % | 1.2 (IC t ≈ 2.0) |
 | Composite (sector-neutral) | 13.1 % → 13.9 % | +0.3 % | 0.3 |
 
-**Takeaway:** no factor is statistically significant in US large caps over this period; the raw composite's edge is a
-sector tilt that vanishes after sector neutralisation and ~10 bps trading costs. The ranking is a research screen, not a strategy.
+![Long-short](docs/img/backtest_longshort.png)
+
+**Takeaways**
+1. No single factor is significant (|t| < 2). FCF yield and the DCF margin of safety point the right way but do not
+   hold in both halves of the sample.
+2. The raw composite's edge comes from **sector bets** (cheap financials / energy); it vanishes after sector
+   neutralisation and after ~10 bps trading costs.
+3. Consistent with the literature: classic value / quality premia were weak in US large caps over this period.
+
+## How it works
+
+| Step | Module | Method |
+|---|---|---|
+| SEC access | `edgar.py` | rate-limited client (≤ 10 req/s), retries, gzip JSON cache |
+| Universe | `universe.py`, `constituents.py` | current S&P 500 (Wikipedia, incl. CIK); historical membership from [fja05680/sp500](https://github.com/fja05680/sp500); ticker → CIK via Wikipedia, SEC list and a rename table |
+| Fundamentals | `fundamentals.py` | XBRL `companyfacts`; annual 10-K values only; priority list of tags per metric; *as first reported* + filing date; split adjustment; share counts cross-checked against net income / EPS |
+| Text | `text.py` | Item 1A / Item 7 extraction (longest span between headings, title fallback); Loughran–McDonald sentiment; cosine / Jaccard similarity; new sentences via fuzzy containment |
+| Valuation | `valuation_mc.py`, `valuation_ui.py` | two-stage DCF (high growth → fade → Gordon), 10k vectorised paths, sensitivity grid, ipywidgets UI |
+| Factors | `factors.py` | Piotroski F-score, gross profitability, earnings / FCF yield, growth, momentum 12-1, DCF margin of safety, text change; percentile-rank composite (raw / sector-neutral) |
+| Backtest | `backtest.py` | monthly quintiles, long-short, IC, turnover, trading costs |
+
+## Getting started (Windows, PowerShell)
+
+```powershell
+git clone https://github.com/blav08/stock-predictor.git
+cd stock-predictor
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install --upgrade pip
+pip install -r requirements.txt
+pip install -e .              # makes `import stockpred` work in notebooks
+copy .env.example .env        # fill in your e-mail for the SEC User-Agent (required by SEC)
+jupyter lab
+```
+
+Run the notebooks in order (all downloads are cached in `data/`, which is not tracked by git):
+
+| Notebook | What it does | First run |
+|---|---|---|
+| `01_build_dataset` | top-50 universe, fundamentals, data-quality check | ~5 min |
+| `02_text_analysis` | 10-K Risk Factors + MD&A → sentiment, similarity, new sentences | ~30–60 min |
+| `03_full_universe` | historical S&P 500 members → fundamentals, prices, F-score, DCF values (~600 companies) | ~20–30 min |
+| `04_mc_valuation` | Monte Carlo DCF walkthrough, sliders, universe screen | seconds |
+| `05_scoring_backtest` | factor backtest, robustness, today's ranking | ~1 min |
+| `10_explorer` | interactive dashboard: company, compare, text, valuation, snapshot | seconds |
+
+`python scripts/make_readme_figures.py` regenerates the images above; `pytest` runs the unit tests.
 
 ## Known limitations
 
-- **Survivorship bias** – today's index members only (historical constituents planned for phase 4).
-- **Banks / insurers** – no gross profit / operating income in XBRL; revenue concept differs.
-- **Berkshire Hathaway** – EPS is reported per Class A share.
-- Some companies do not tag some concepts (e.g. operating income) – see the coverage table in notebook 01.
-- Dictionary sentiment ignores context and negation; Risk Factors are mostly boilerplate.
-- **DCF** – not meaningful for banks / insurers (ranked last); FCF margin is depressed during heavy investment phases (switch to *net margin* basis); net cash ignores short-term debt and leases; history-based defaults extrapolate the past (spin-offs such as GE distort growth).
-- Companies that changed legal entity need a manual `cik_predecessors` entry in `config.yaml` (e.g. ExxonMobil 2026).
-- **Backtest survivorship gap** – acquired / bankrupt companies have no free prices: only ~72 % of 2011 member-months are covered (→ ~97 % in 2025). Sectors and "financial" flags come from *today's* GICS data; removed companies get sector "Unknown".
-- Some companies tag XBRL values with the wrong scale (e.g. McDonald's share count in millions) – share counts are cross-checked against net income / EPS.
+- **Survivorship gap:** acquired / bankrupt companies have no free price data – ~72 % of 2011 member-months are
+  covered, ~97 % in 2025. Sectors and the "financial" flag come from *today's* GICS data.
+- **Dictionary sentiment** ignores context and negation; Risk Factors are mostly boilerplate (change > level).
+- **DCF:** not meaningful for banks / insurers; FCF margin is depressed in heavy-investment phases (use the *net margin*
+  basis); net cash ignores short-term debt and leases; history-based defaults extrapolate the past.
+- XBRL tagging differs between companies – check the coverage tables before trusting a chart.
 - `yfinance` is an unofficial API and may break or rate-limit.
 
-## Structure
+## Roadmap
 
-- `src/stockpred/` – core logic: `edgar.py` (SEC client + cache), `universe.py`, `fundamentals.py`, `text.py`, `valuation_mc.py`, `valuation_ui.py`, `constituents.py`, `factors.py`, `backtest.py`, `prices.py`, `plots.py`
-- `notebooks/` – thin notebooks calling `src/`
-- `tests/` – unit tests on synthetic XBRL data and documents
-- `data/` – local cache (not tracked by git)
+- SIC-based sectors and financial flags for companies that left the index
+- Text features for the full historical universe; FinBERT / embeddings
+- Optional LLM extraction of guidance and new risks (Claude Haiku, diff-only + Batch API)
+- Newey–West t-statistics, sector- and size-neutral portfolios
 
-## Data sources
+## Data sources & licences
 
-- [SEC EDGAR](https://www.sec.gov/edgar) – fundamentals (XBRL) and 10-K filings
-- [Wikipedia – List of S&P 500 companies](https://en.wikipedia.org/wiki/List_of_S%26P_500_companies)
+- [SEC EDGAR](https://www.sec.gov/edgar) – XBRL company facts and 10-K filings (public domain)
+- [Wikipedia – List of S&P 500 companies](https://en.wikipedia.org/wiki/List_of_S%26P_500_companies) (CC BY-SA)
 - [fja05680/sp500](https://github.com/fja05680/sp500) – historical S&P 500 membership (MIT)
-- [yfinance](https://github.com/ranaroussi/yfinance) – prices, splits, market cap fallback
+- [Loughran–McDonald Master Dictionary](https://sraf.nd.edu/loughranmcdonald-master-dictionary/) via `pysentiment2` (MIT)
+- [yfinance](https://github.com/ranaroussi/yfinance) – prices, splits, market cap fallback (Yahoo Finance terms apply)
+
+**References:** Loughran & McDonald (2011), *When Is a Liability Not a Liability?*, J. of Finance ·
+Cohen, Malloy & Nguyen (2020), *Lazy Prices*, J. of Finance · Piotroski (2000), *Value Investing*, J. of Accounting Research ·
+Novy-Marx (2013), *The Other Side of Value*, J. of Financial Economics · Jegadeesh & Titman (1993), J. of Finance.
+
+## Licence
+
+MIT – see [LICENSE](LICENSE).

@@ -3,7 +3,11 @@ import numpy as np
 import pandas as pd
 
 from stockpred.fundamentals import (
-    CONCEPTS, adjust_for_splits, company_fundamentals, extract_metric, fiscal_year_of,
+    CONCEPTS,
+    adjust_for_splits,
+    company_fundamentals,
+    extract_metric,
+    fiscal_year_of,
 )
 
 

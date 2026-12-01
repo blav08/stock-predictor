@@ -6,7 +6,6 @@ import html
 import ipywidgets as widgets
 import numpy as np
 import pandas as pd
-from IPython.display import display
 
 from .plots import mc_histogram_figure, sensitivity_heatmap
 from .valuation_mc import estimate_inputs, sensitivity_grid, simulate

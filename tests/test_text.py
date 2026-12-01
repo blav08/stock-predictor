@@ -2,8 +2,14 @@
 import math
 
 from stockpred.text import (
-    cosine_similarity, extract_mdna, extract_section, html_to_text, jaccard_similarity,
-    new_sentences, sentiment_scores, tokenize,
+    cosine_similarity,
+    extract_mdna,
+    extract_section,
+    html_to_text,
+    jaccard_similarity,
+    new_sentences,
+    sentiment_scores,
+    tokenize,
 )
 
 BODY = "The company faces significant competition and may lose market share. " * 60
@@ -62,3 +68,9 @@ def test_new_sentences_ignore_changed_numbers():
             "We are now exposed to new tariffs imposed on imports of our key components.")
     added = new_sentences(curr, prev)
     assert len(added) == 1 and "tariffs" in added[0]
+
+
+def test_hard_line_breaks_inside_sentences_are_rejoined():
+    broken = "Specific factors that can affect the performance\nof major projects include our ability to negotiate\nwith partners, suppliers,\nand governments."
+    clean = "Specific factors that can affect the performance of major projects include our ability to negotiate with partners, suppliers, and governments."
+    assert new_sentences(clean, broken) == []

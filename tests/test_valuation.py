@@ -1,6 +1,5 @@
 """Sanity checks of the DCF maths against closed-form results."""
 import numpy as np
-import pandas as pd
 
 from stockpred.valuation_mc import CompanyInputs, DCFAssumptions, dcf_per_share, simulate
 

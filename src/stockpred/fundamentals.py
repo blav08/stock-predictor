@@ -260,5 +260,5 @@ def build_panel(
         frames.append(df.reset_index())
     if empty:
         warnings.warn(f"No annual fundamentals found for: {', '.join(empty)} - "
-                      "check the CIK (new legal entity? add it to cik_predecessors)")
+                      "check the CIK (new legal entity? add it to cik_predecessors)", stacklevel=2)
     return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()

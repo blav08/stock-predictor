@@ -118,7 +118,9 @@ def monthly_prices(tickers: list[str], start: str, cache_dir: Path, chunk_size: 
         data = pd.concat([data, monthly], axis=1) if len(data) else monthly
         data.to_parquet(path)
 
-    cols = lambda field: [f"{field}|{s}" for s in symbols]
+    def cols(field: str) -> list[str]:
+        return [f"{field}|{s}" for s in symbols]
+
     tri, close = data[cols("Adj Close")].copy(), data[cols("Close")].copy()
     tri.columns = close.columns = symbols
     return tri, close

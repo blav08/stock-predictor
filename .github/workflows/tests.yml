@@ -21,6 +21,6 @@ jobs:
           pip install -r requirements.txt
           pip install -e . ruff
       - name: Lint
-        run: ruff check src tests scripts
+        run: ruff check src tests scripts app
       - name: Unit tests (synthetic data, no network)
         run: pytest -q

@@ -37,10 +37,12 @@ LM_CATEGORIES = ("Negative", "Positive", "Uncertainty", "Litigious", "Constraini
 # --------------------------------------------------------------------------- filings
 def list_10k_filings(client, cik: int, start_year: int = 2010) -> pd.DataFrame:
     """Original 10-K filings (no amendments) with their fiscal year and document URL."""
+    columns = ["fiscal_year", "report_date", "filing_date", "cik", "accession", "url"]
     df = pd.DataFrame(client.all_filings(cik, since_year=start_year))
-    df = df[df["form"] == "10-K"].copy()
+    df = df[df["form"] == "10-K"].copy() if "form" in df else df
     if df.empty:
-        return df
+        # same columns as a normal result, so concatenating with other CIKs keeps dtypes
+        return pd.DataFrame(columns=columns)
     df["report_date"] = pd.to_datetime(df["reportDate"], errors="coerce")
     df["filing_date"] = pd.to_datetime(df["filingDate"])
     df = df.dropna(subset=["report_date"])
@@ -275,7 +277,8 @@ def build_text_features(client, universe: pd.DataFrame, cache_dir: Path,
         if filings.empty:
             print(f"  ! {comp.ticker}: no 10-K filings found")
             continue
-        filings = filings.sort_values("filing_date").drop_duplicates("fiscal_year").reset_index(drop=True)
+        filings = (filings.dropna(subset=["accession"]).astype({"cik": int, "fiscal_year": int})
+                   .sort_values("filing_date").drop_duplicates("fiscal_year").reset_index(drop=True))
         prev_tokens: dict[str, list[str] | None] = {}
         prev_text: dict[str, str | None] = {}
         row_prev_len: dict[str, int] = {}
@@ -313,7 +316,7 @@ def build_text_features(client, universe: pd.DataFrame, cache_dir: Path,
 
 
 def load_section(cache_dir: Path, cik: int, accession: str, section: str) -> str | None:
-    path = Path(cache_dir) / f"{cik}" / f"{accession}_{section}.txt.gz"
+    path = Path(cache_dir) / f"{int(cik)}" / f"{accession}_{section}.txt.gz"
     if not path.exists():
         return None
     return gzip.decompress(path.read_bytes()).decode("utf-8") or None

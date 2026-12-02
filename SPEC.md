@@ -108,6 +108,7 @@ Why modules + thin notebooks: better impression in a CV, reusability, testabilit
 | 4 ✅ | Scale to full S&P 500 (incl. historical constituents) + scoring + backtest | quintile backtest with chart |
 | 5 | *(optional, paid – postponed)* LLM extraction for top 50; optional ESEF extension | JSON with risks / guidance per year |
 | 6 ✅ | README, screenshots, tests, CI, lint, licence → CV | polished public GitHub repo |
+| 7 ✅ | Streamlit web app on a committed data snapshot (`app/`, `app_data/`) | public demo link |
 
 ## 8. LLM budget (POSTPONED – project currently runs for free)
 

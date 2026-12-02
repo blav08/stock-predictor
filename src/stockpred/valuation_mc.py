@@ -191,8 +191,8 @@ def simulate(inputs: CompanyInputs, a: DCFAssumptions) -> MCResult:
     warns = list(inputs.warnings)           # copy - never mutate the inputs
     ratio = np.median(values) / inputs.price
     if ratio > 10 or ratio < 0.1:
-        warns.append(f"Median value is {ratio:.1f}x the price - check the share basis "
-                     "(multi-class shares, e.g. Berkshire reports Class A equivalents).")
+        warns.append(f"Median value is {ratio:.1f}x the price - either the assumptions do not fit this "
+                     "company (e.g. temporarily low margin) or the share basis is off (multi-class shares).")
     return MCResult(values, inputs.price, warns)
 
 

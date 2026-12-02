@@ -10,6 +10,9 @@ Monte Carlo DCF valuation → point-in-time factor backtest, explored through in
 
 > ⚠️ Educational / personal project. Not investment advice.
 
+**▶ Live demo:** *add the Streamlit link here after deployment* – explore fundamentals, 10-K text changes,
+the interactive Monte Carlo DCF and the backtest in the browser, no installation needed.
+
 **Short answer from the backtest:** in US large caps (2011–2026) none of the tested signals is statistically
 significant, and the composite score's modest edge turns out to be a sector tilt. The project is therefore a
 **research and screening tool**, not a trading strategy – and it documents *why* (see [Results](#results)).
@@ -107,7 +110,32 @@ Run the notebooks in order (all downloads are cached in `data/`, which is not tr
 | `05_scoring_backtest` | factor backtest, robustness, today's ranking | ~1 min |
 | `10_explorer` | interactive dashboard: company, compare, text, valuation, snapshot | seconds |
 
+All of this is also available as a [web app](#web-app-streamlit).
+
 `python scripts/make_readme_figures.py` regenerates the images above; `pytest` runs the unit tests.
+
+## Web app (Streamlit)
+
+`app/` is a read-only web version of the explorer. It does **not** run the pipeline – it reads a small committed
+snapshot (`app_data/`, ~3 MB of parquet files) exported from the notebook results.
+
+```powershell
+python scripts/build_app_snapshot.py      # after notebooks 01–05; refreshes app_data/ (parts: companies text backtest)
+streamlit run app/streamlit_app.py        # local preview at http://localhost:8501
+```
+
+| Page | Content |
+|---|---|
+| Overview | key findings, what the project does |
+| Company fundamentals | ~490 current S&P 500 members: 15 years of XBRL fundamentals, peer comparison |
+| 10-K text signals | top 50: sentiment, YoY change, newly added Risk Factors / MD&A sentences with a search filter |
+| Monte Carlo DCF | sliders for every assumption, value distribution, sensitivity heatmap |
+| Factor backtest | quintile results, cumulative long-short, IC |
+| Today's ranking | latest raw and sector-neutral composite ranking |
+
+**Deploy (free, Streamlit Community Cloud):** share.streamlit.io → *Create app* → repository `blav08/stock-predictor`,
+branch `main`, main file `app/streamlit_app.py` → *Deploy*. Dependencies come from `app/requirements.txt`.
+Public apps are unlimited on the free tier; an app sleeps after 12 h without visits and wakes on the next one.
 
 ## Known limitations
 
@@ -117,6 +145,8 @@ Run the notebooks in order (all downloads are cached in `data/`, which is not tr
 - **DCF:** not meaningful for banks / insurers; FCF margin is depressed in heavy-investment phases (use the *net margin*
   basis); net cash ignores short-term debt and leases; history-based defaults extrapolate the past.
 - XBRL tagging differs between companies – check the coverage tables before trusting a chart.
+- **10-K sections in Exhibit 13:** some companies (Wells Fargo, IBM's MD&A, Costco, GE) put the annual report in an exhibit
+  instead of the main 10-K document – their sections are not extracted (overall extraction rate ~91 %).
 - `yfinance` is an unofficial API and may break or rate-limit.
 
 ## Roadmap

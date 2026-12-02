@@ -21,6 +21,7 @@ jupyterlab>=4.2
 nbformat>=5.10          # needed by plotly to render in notebooks
 ipywidgets>=8.1
 plotly>=5.22
+streamlit>=1.50          # hosted app (app/streamlit_app.py)
 matplotlib>=3.8           # pandas Styler.background_gradient
 jinja2>=3.1               # pandas Styler
 
